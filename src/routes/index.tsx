@@ -1,26 +1,26 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { AppShell } from "@/components/scribe/AppShell";
+import { Dashboard } from "@/components/scribe/Dashboard";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "ScribeFlow — Scraper Intelligence Hub" },
+      {
+        name: "description",
+        content:
+          "Aggregate insights across e-commerce pricing, sentiment analysis, and geospatial job-market scrapers.",
+      },
+      { property: "og:title", content: "ScribeFlow — Scraper Intelligence Hub" },
+      {
+        property: "og:description",
+        content: "Real-time scraper analytics across products, sentiment and jobs.",
+      },
+    ],
+  }),
+  component: () => (
+    <AppShell>
+      <Dashboard />
+    </AppShell>
+  ),
 });
-
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
-
-function Index() {
-  return <PlaceholderIndex />;
-}

@@ -9,8 +9,26 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SentimentMapRouteImport } from './routes/sentiment-map'
+import { Route as ScraperHealthRouteImport } from './routes/scraper-health'
+import { Route as PriceTrackerRouteImport } from './routes/price-tracker'
 import { Route as IndexRouteImport } from './routes/index'
 
+const SentimentMapRoute = SentimentMapRouteImport.update({
+  id: '/sentiment-map',
+  path: '/sentiment-map',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScraperHealthRoute = ScraperHealthRouteImport.update({
+  id: '/scraper-health',
+  path: '/scraper-health',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PriceTrackerRoute = PriceTrackerRouteImport.update({
+  id: '/price-tracker',
+  path: '/price-tracker',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -19,28 +37,61 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/price-tracker': typeof PriceTrackerRoute
+  '/scraper-health': typeof ScraperHealthRoute
+  '/sentiment-map': typeof SentimentMapRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/price-tracker': typeof PriceTrackerRoute
+  '/scraper-health': typeof ScraperHealthRoute
+  '/sentiment-map': typeof SentimentMapRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/price-tracker': typeof PriceTrackerRoute
+  '/scraper-health': typeof ScraperHealthRoute
+  '/sentiment-map': typeof SentimentMapRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/price-tracker' | '/scraper-health' | '/sentiment-map'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/price-tracker' | '/scraper-health' | '/sentiment-map'
+  id: '__root__' | '/' | '/price-tracker' | '/scraper-health' | '/sentiment-map'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PriceTrackerRoute: typeof PriceTrackerRoute
+  ScraperHealthRoute: typeof ScraperHealthRoute
+  SentimentMapRoute: typeof SentimentMapRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sentiment-map': {
+      id: '/sentiment-map'
+      path: '/sentiment-map'
+      fullPath: '/sentiment-map'
+      preLoaderRoute: typeof SentimentMapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/scraper-health': {
+      id: '/scraper-health'
+      path: '/scraper-health'
+      fullPath: '/scraper-health'
+      preLoaderRoute: typeof ScraperHealthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/price-tracker': {
+      id: '/price-tracker'
+      path: '/price-tracker'
+      fullPath: '/price-tracker'
+      preLoaderRoute: typeof PriceTrackerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -53,7 +104,20 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PriceTrackerRoute: PriceTrackerRoute,
+  ScraperHealthRoute: ScraperHealthRoute,
+  SentimentMapRoute: SentimentMapRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
