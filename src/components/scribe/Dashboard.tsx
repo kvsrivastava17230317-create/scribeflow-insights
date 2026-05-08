@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Loader2, RefreshCw } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Loader2, RefreshCw, Webhook } from "lucide-react";
 import { PriceWidget } from "./PriceWidget";
 import { SentimentWidget } from "./SentimentWidget";
 import { JobMapWidget } from "./JobMapWidget";
@@ -17,9 +17,55 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
 
 export function Dashboard({ focus }: { focus?: "price" | "sentiment" | "map" | "health" }) {
   const [refreshing, setRefreshing] = useState(false);
-  const handleRefresh = () => {
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [lastStatus, setLastStatus] = useState<null | { ok: boolean; msg: string }>(null);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("scribeflow.n8nWebhook");
+    if (saved) setWebhookUrl(saved);
+  }, []);
+
+  const handleRefresh = async () => {
+    setLastStatus(null);
+    if (!webhookUrl) {
+      setLastStatus({ ok: false, msg: "Add your n8n webhook URL first." });
+      return;
+    }
+    localStorage.setItem("scribeflow.n8nWebhook", webhookUrl);
     setRefreshing(true);
-    setTimeout(() => setRefreshing(false), 1600);
+    const payload = {
+      event: "refresh_all",
+      timestamp: new Date().toISOString(),
+      source: "ScribeFlow",
+      scrapers: scrapers.map((s) => ({
+        id: s.id,
+        name: s.name,
+        status: s.status,
+        uptime: s.uptime,
+        itemsPerHour: s.itemsPerHour,
+      })),
+    };
+    try {
+      const res = await fetch(webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      setLastStatus({
+        ok: res.ok,
+        msg: res.ok
+          ? `Webhook triggered · ${res.status}`
+          : `Webhook failed · ${res.status} ${res.statusText}`,
+      });
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : "Network error";
+      setLastStatus({
+        ok: false,
+        msg: `Webhook error: ${msg}. Check the URL is correct and CORS is enabled in n8n.`,
+      });
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const healthy = scrapers.filter((s) => s.status === "healthy").length;
@@ -42,7 +88,18 @@ export function Dashboard({ focus }: { focus?: "price" | "sentiment" | "map" | "
             Aggregated intel across e-commerce, sentiment & geospatial pipelines.
           </p>
         </div>
-        <button
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1.5">
+            <Webhook className="h-4 w-4 text-muted-foreground" />
+            <input
+              type="url"
+              value={webhookUrl}
+              onChange={(e) => setWebhookUrl(e.target.value)}
+              placeholder="https://your-n8n.app/webhook/..."
+              className="w-72 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+          <button
           onClick={handleRefresh}
           disabled={refreshing}
           className="inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium text-primary-foreground transition-transform active:scale-[.98] disabled:opacity-80"
@@ -54,8 +111,20 @@ export function Dashboard({ focus }: { focus?: "price" | "sentiment" | "map" | "
             <RefreshCw className="h-4 w-4" />
           )}
           {refreshing ? "Refreshing scrapers..." : "Refresh All Scrapers"}
-        </button>
+          </button>
+        </div>
       </div>
+      {lastStatus && (
+        <div
+          className={`rounded-md border px-3 py-2 text-xs ${
+            lastStatus.ok
+              ? "border-success/30 bg-success/10 text-success"
+              : "border-danger/30 bg-danger/10 text-danger"
+          }`}
+        >
+          {lastStatus.msg}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Active scrapers" value={`${healthy}/${scrapers.length}`} accent="text-success" />
